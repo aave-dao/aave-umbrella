@@ -3,7 +3,8 @@ pragma solidity ^0.8.27;
 
 import {AggregatorInterface} from 'aave-v3-origin/contracts/dependencies/chainlink/AggregatorInterface.sol';
 import {IAaveOracle} from 'aave-v3-origin/contracts/interfaces/IAaveOracle.sol';
-import {IPool} from 'aave-v3-origin/contracts/interfaces/IPool.sol';
+import {IPool, DataTypes} from 'aave-v3-origin/contracts/interfaces/IPool.sol';
+import {ReserveConfiguration} from 'aave-v3-origin/contracts/protocol/libraries/configuration/ReserveConfiguration.sol';
 
 import {IERC20} from 'openzeppelin-contracts/contracts/token/ERC20/IERC20.sol';
 
@@ -25,6 +26,7 @@ import {UmbrellaStkManager} from './UmbrellaStkManager.sol';
 contract Umbrella is UmbrellaStkManager, IUmbrella {
   using Math for uint256;
   using SafeERC20 for IERC20;
+  using ReserveConfiguration for DataTypes.ReserveConfigurationMap;
 
   constructor() {
     _disableInitializers();
@@ -148,7 +150,11 @@ contract Umbrella is UmbrellaStkManager, IUmbrella {
 
   /// @inheritdoc IUmbrella
   function tokenForDeficitCoverage(address reserve) external view returns (address) {
-    return POOL().getReserveAToken(reserve);
+    if (POOL().getConfiguration(reserve).getIsVirtualAccActive()) {
+      return POOL().getReserveAToken(reserve);
+    } else {
+      return reserve;
+    }
   }
 
   function _coverDeficit(
@@ -159,14 +165,22 @@ contract Umbrella is UmbrellaStkManager, IUmbrella {
     amount = amount <= deficitToCover ? amount : deficitToCover;
     require(amount != 0, ZeroDeficitToCover());
 
-    address aToken = POOL().getReserveAToken(reserve);
-    IERC20(aToken).safeTransferFrom(_msgSender(), address(this), amount);
-    // Due to rounding error (cause of index growth), it is possible that we receive some wei less than expected
-    uint256 balance = IERC20(aToken).balanceOf(address(this));
-    // `balance <= amount` means, that we might have lost some wei due to rounding error
-    // `balance > amount` means, that `aToken` was directly sent to this contract
-    amount = balance <= amount ? balance : amount;
-    // No need to approve, cause `aTokens` will be burned
+    if (POOL().getConfiguration(reserve).getIsVirtualAccActive()) {
+      // If virtual accounting is active, than we pull `aToken`
+      address aToken = POOL().getReserveAToken(reserve);
+      IERC20(aToken).safeTransferFrom(_msgSender(), address(this), amount);
+      // Due to rounding error (cause of index growth), it is possible that we receive some wei less than expected
+      uint256 balance = IERC20(aToken).balanceOf(address(this));
+      // `balance <= amount` means, that we might have lost some wei due to rounding error
+      // `balance > amount` means, that `aToken` was directly sent to this contract
+      amount = balance <= amount ? balance : amount;
+      // No need to approve, cause `aTokens` will be burned
+    } else {
+      // If virtual accounting isn't active, then we pull the underlying token
+      IERC20(reserve).safeTransferFrom(_msgSender(), address(this), amount);
+      // Need to approve, cause inside `Pool` `safeTransferFrom()` will be performed
+      IERC20(reserve).forceApprove(address(POOL()), amount);
+    }
 
     POOL().eliminateReserveDeficit(reserve, amount);
 

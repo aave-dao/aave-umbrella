@@ -196,8 +196,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     umbrella.slash(address(underlying_1));
     umbrella.slash(address(underlying_2));
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(umbrella.getPendingDeficit(address(underlying_1)), 1000 * 1e18);
     assertEq(umbrella.getPendingDeficit(address(underlying_2)), 1000 * 1e18);
@@ -249,8 +249,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     umbrella.slash(address(underlying_1));
     umbrella.slash(address(underlying_2));
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(umbrella.getPendingDeficit(address(underlying_1)), 1000 * 1e18);
     assertEq(umbrella.getPendingDeficit(address(underlying_2)), 1000 * 1e18);
@@ -270,8 +270,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
 
     vm.startPrank(address(defaultAdmin));
 
-    aToken_1.approve(address(umbrella), 1000 * 1e18);
-    aToken_2.approve(address(umbrella), 1000 * 1e18);
+    underlying_1.approve(address(umbrella), 1000 * 1e18);
+    underlying_2.approve(address(umbrella), 1000 * 1e18);
 
     vm.stopPrank();
 
@@ -311,8 +311,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     _depositToStake(address(stakeToken_1), user, 10_000 * 1e18);
     _depositToStake(address(stakeToken_2), user, 10_000 * 1e18);
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(umbrella.getDeficitOffset(address(underlying_1)), 1000 * 1e18);
     assertEq(umbrella.getDeficitOffset(address(underlying_2)), 1000 * 1e18);
@@ -361,8 +361,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     _depositToStake(address(stakeToken_1), user, 10_000 * 1e18);
     _depositToStake(address(stakeToken_2), user, 10_000 * 1e18);
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(umbrella.getDeficitOffset(address(underlying_1)), 1000 * 1e18);
     assertEq(umbrella.getDeficitOffset(address(underlying_2)), 1000 * 1e18);
@@ -382,8 +382,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
 
     vm.startPrank(address(defaultAdmin));
 
-    aToken_1.approve(address(umbrella), 1000 * 1e18);
-    aToken_2.approve(address(umbrella), 1000 * 1e18);
+    underlying_1.approve(address(umbrella), 1000 * 1e18);
+    underlying_2.approve(address(umbrella), 1000 * 1e18);
 
     vm.stopPrank();
 
@@ -401,8 +401,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     pool.addReserveDeficit(address(underlying_1), 1_000 * 1e18);
     pool.addReserveDeficit(address(underlying_2), 1_000 * 1e18);
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(pool.getReserveDeficit(address(underlying_1)), 1000 * 1e18);
     assertEq(pool.getReserveDeficit(address(underlying_2)), 1000 * 1e18);
@@ -424,8 +424,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
     pool.addReserveDeficit(address(underlying_1), 1_000 * 1e18);
     pool.addReserveDeficit(address(underlying_2), 1_000 * 1e18);
 
-    deal(address(aToken_1), address(defaultAdmin), 1_000 * 1e18);
-    deal(address(aToken_2), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_1), address(defaultAdmin), 1_000 * 1e18);
+    deal(address(underlying_2), address(defaultAdmin), 1_000 * 1e18);
 
     assertEq(pool.getReserveDeficit(address(underlying_1)), 1000 * 1e18);
     assertEq(pool.getReserveDeficit(address(underlying_2)), 1000 * 1e18);
@@ -442,8 +442,8 @@ contract UmbrellaBasePayloadTest is UmbrellaPayloadSetup {
 
     vm.startPrank(address(defaultAdmin));
 
-    aToken_1.approve(address(umbrella), 1000 * 1e18);
-    aToken_2.approve(address(umbrella), 1000 * 1e18);
+    underlying_1.approve(address(umbrella), 1000 * 1e18);
+    underlying_2.approve(address(umbrella), 1000 * 1e18);
 
     vm.stopPrank();
 

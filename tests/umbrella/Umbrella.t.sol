@@ -16,9 +16,24 @@ import {MockOracle} from './utils/mocks/MockOracle.sol';
 
 contract Umbrella_Test is UmbrellaBaseTest {
   function test_tokenForDeficitCoverage() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
+
+    assertEq(
+      umbrella.tokenForDeficitCoverage(address(underlying6Decimals)),
+      address(underlying6Decimals)
+    );
+
+    _setUpVirtualAccounting(address(underlying6Decimals), true);
     pool.setATokenForReserve(address(underlying6Decimals), address(0xDEAD));
 
     assertEq(umbrella.tokenForDeficitCoverage(address(underlying6Decimals)), address(0xDEAD));
+
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
+
+    assertEq(
+      umbrella.tokenForDeficitCoverage(address(underlying6Decimals)),
+      address(underlying6Decimals)
+    );
   }
 
   function test_setDeficitOffset(uint256 amount) public {
@@ -87,8 +102,55 @@ contract Umbrella_Test is UmbrellaBaseTest {
     umbrella.setDeficitOffset(address(underlying6Decimals), amount);
   }
 
-  function test_coverDeficitOffsetWithManualIncrease() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+  function test_coverDeficitOffsetReserveVirtualOff() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
+    address oracle = _setUpOracles(address(underlying6Decimals));
+
+    IUmbrellaConfiguration.SlashingConfigUpdate[]
+      memory stakeSetups = new IUmbrellaConfiguration.SlashingConfigUpdate[](1);
+
+    stakeSetups[0] = IUmbrellaConfiguration.SlashingConfigUpdate({
+      reserve: address(underlying6Decimals),
+      umbrellaStake: address(stakeWith6Decimals),
+      liquidationFee: 0,
+      umbrellaStakeUnderlyingOracle: oracle
+    });
+
+    vm.startPrank(defaultAdmin);
+
+    pool.addReserveDeficit(address(underlying6Decimals), 1_000 * 1e6);
+    umbrella.updateSlashingConfigs(stakeSetups);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 1_000 * 1e6);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 1_000 * 1e6);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
+
+    deal(address(underlying6Decimals), defaultAdmin, 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
+
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 0);
+
+    umbrella.coverDeficitOffset(address(underlying6Decimals), 5_00 * 1e6);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 500 * 1e6);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 500 * 1e6);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
+
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 500 * 1e6);
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 500 * 1e6);
+
+    umbrella.coverDeficitOffset(address(underlying6Decimals), 500 * 1e6);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
+
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 0);
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 1_000 * 1e6);
+  }
+
+  function test_coverDeficitOffsetReserveVirtualOffWithManualIncrease() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -113,8 +175,10 @@ contract Umbrella_Test is UmbrellaBaseTest {
     umbrella.setDeficitOffset(address(underlying6Decimals), 2_000 * 1e6);
 
     // make sure that we can't cover more than real deficit
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_500 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_500 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_500 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_500 * 1e6);
+
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 0);
 
     umbrella.coverDeficitOffset(address(underlying6Decimals), 1_500 * 1e6);
 
@@ -123,16 +187,17 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 1_000 * 1e6);
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
 
-    assertEq(anotherUnderlying6Decimals.balanceOf(defaultAdmin), 500 * 1e6);
-    assertEq(anotherUnderlying6Decimals.balanceOf(address(pool)), 0);
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 500 * 1e6);
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 1_000 * 1e6);
 
     // could decrease to 0 back, cause actual deficit is zero
     umbrella.setDeficitOffset(address(underlying6Decimals), 0);
   }
 
-  function test_coverDeficitOffset() public {
+  function test_coverDeficitOffsetReserveVirtualOn() public {
     address oracle = _setUpOracles(address(underlying6Decimals));
 
+    _setUpVirtualAccounting(address(underlying6Decimals), true);
     pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
 
     deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_000 * 1e6);
@@ -178,7 +243,69 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(anotherUnderlying6Decimals.balanceOf(address(pool)), 0);
   }
 
-  function test_coverPendingDeficit() public {
+  function test_coverPendingDeficitReserveVirtualOff() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
+    address oracle = _setUpOracles(address(underlying6Decimals));
+
+    IUmbrellaConfiguration.SlashingConfigUpdate[]
+      memory stakeSetups = new IUmbrellaConfiguration.SlashingConfigUpdate[](1);
+
+    stakeSetups[0] = IUmbrellaConfiguration.SlashingConfigUpdate({
+      reserve: address(underlying6Decimals),
+      umbrellaStake: address(stakeWith6Decimals),
+      liquidationFee: 0,
+      umbrellaStakeUnderlyingOracle: oracle
+    });
+
+    _setUpRewardsController(address(stakeWith6Decimals));
+
+    vm.startPrank(defaultAdmin);
+    umbrella.updateSlashingConfigs(stakeSetups);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
+
+    pool.addReserveDeficit(address(underlying6Decimals), 1_000 * 1e6);
+
+    vm.stopPrank();
+    _depositToStake(address(stakeWith6Decimals), user, 10_000 * 1e6);
+
+    umbrella.slash(address(underlying6Decimals));
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 1_000 * 1e6);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 1_000 * 1e6);
+
+    vm.startPrank(defaultAdmin);
+
+    deal(address(underlying6Decimals), defaultAdmin, 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 500 * 1e6);
+
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 0);
+
+    umbrella.coverPendingDeficit(address(underlying6Decimals), 500 * 1e6);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 500 * 1e6);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 500 * 1e6);
+
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 500 * 1e6);
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 500 * 1e6);
+
+    underlying6Decimals.approve(address(umbrella), 500 * 1e6);
+    umbrella.coverPendingDeficit(address(underlying6Decimals), 500 * 1e6);
+
+    assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
+    assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
+
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 0);
+    assertEq(underlying6Decimals.balanceOf(address(pool)), 1_000 * 1e6);
+  }
+
+  function test_coverPendingDeficitReserveVirtualOn() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), true);
     address oracle = _setUpOracles(address(underlying6Decimals));
     pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
 
@@ -239,7 +366,8 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(anotherUnderlying6Decimals.balanceOf(address(pool)), 0);
   }
 
-  function test_coverPendingDeficitATokenTransferred() public {
+  function test_coverPendingDeficitVirtualOnATokenTransferred() public {
+    _setUpVirtualAccounting(address(underlying6Decimals), true);
     address oracle = _setUpOracles(address(underlying6Decimals));
     pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
 
@@ -305,22 +433,22 @@ contract Umbrella_Test is UmbrellaBaseTest {
   }
 
   function test_coverDeficitOffsetZeroDeficit() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
 
-    deal(address(anotherUnderlying6Decimals), user, 1_000 * 1e6);
+    deal(address(underlying6Decimals), user, 1_000 * 1e6);
 
     assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 0);
 
     vm.startPrank(defaultAdmin);
 
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ZeroDeficitToCover.selector));
     umbrella.coverDeficitOffset(address(underlying6Decimals), 5_00 * 1e6);
   }
 
   function test_coverDeficitOffsetInvalidAmount() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -346,15 +474,15 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 1_000 * 1e6);
     assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 1_000 * 1e6);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_000 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ZeroDeficitToCover.selector));
     umbrella.coverPendingDeficit(address(underlying6Decimals), 0);
   }
 
   function test_coverPendingDeficitsetZeroDeficit() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -385,15 +513,15 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_000 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ZeroDeficitToCover.selector));
     umbrella.coverPendingDeficit(address(underlying6Decimals), 1_000 * 1e6);
   }
 
   function test_coverPendingDeficitsetInvalidAmount() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -424,15 +552,14 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 1_000 * 1e6);
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_000 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_000 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_000 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ZeroDeficitToCover.selector));
     umbrella.coverPendingDeficit(address(underlying6Decimals), 0);
   }
 
   function test_coverReserveDeficit() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
     vm.startPrank(defaultAdmin);
 
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
@@ -444,8 +571,8 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_100 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_100 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
 
     uint256 amount = umbrella.coverReserveDeficit(address(underlying6Decimals), 1_100 * 1e6);
 
@@ -455,11 +582,11 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
 
-    assertEq(anotherUnderlying6Decimals.balanceOf(defaultAdmin), 100 * 1e6);
+    assertEq(underlying6Decimals.balanceOf(defaultAdmin), 100 * 1e6);
   }
 
   function test_coverReserveDeficitForConfiguredReserve() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -489,8 +616,8 @@ contract Umbrella_Test is UmbrellaBaseTest {
     assertEq(umbrella.getPendingDeficit(address(underlying6Decimals)), 0);
     assertEq(umbrella.getDeficitOffset(address(underlying6Decimals)), 0);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_100 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_100 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ReserveIsConfigured.selector));
     uint256 amount = umbrella.coverReserveDeficit(address(underlying6Decimals), 1_100 * 1e6);
@@ -515,7 +642,7 @@ contract Umbrella_Test is UmbrellaBaseTest {
   }
 
   function test_coverReserveDeficitForConfiguredReserveWithOffset() public {
-    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+    _setUpVirtualAccounting(address(underlying6Decimals), false);
     address oracle = _setUpOracles(address(underlying6Decimals));
 
     IUmbrellaConfiguration.SlashingConfigUpdate[]
@@ -541,8 +668,8 @@ contract Umbrella_Test is UmbrellaBaseTest {
 
     assertEq(pool.getReserveDeficit(address(underlying6Decimals)), 1_000 * 1e6);
 
-    deal(address(anotherUnderlying6Decimals), defaultAdmin, 1_100 * 1e6);
-    anotherUnderlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
+    deal(address(underlying6Decimals), defaultAdmin, 1_100 * 1e6);
+    underlying6Decimals.approve(address(umbrella), 1_100 * 1e6);
 
     vm.expectRevert(abi.encodeWithSelector(IUmbrella.ReserveIsConfigured.selector));
     uint256 amount = umbrella.coverReserveDeficit(address(underlying6Decimals), 1_100 * 1e6);
@@ -913,6 +1040,10 @@ contract Umbrella_Test is UmbrellaBaseTest {
     rewardsController.configureAssetWithRewards(stakeToken, 1_000_000 * 1e6, empty);
 
     vm.stopPrank();
+  }
+
+  function _setUpVirtualAccounting(address reserve, bool flag) internal {
+    pool.activateVirtualAcc(reserve, flag);
   }
 
   function _depositToStake(address stake, address user, uint256 amount) internal returns (uint256) {
