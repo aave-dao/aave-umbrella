@@ -14,6 +14,7 @@ contract ReceiveEther {
   }
 }
 
+/// forge-config: default.evm_version = "cancun"
 contract RescuableTests is UmbrellaBatchHelperTestBase {
   address someone = address(0xdead);
 

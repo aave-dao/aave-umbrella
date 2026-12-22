@@ -11,6 +11,7 @@ import {IStakeToken} from '../../src/contracts/stakeToken/interfaces/IStakeToken
 
 import {UmbrellaBatchHelperTestBase} from './utils/UmbrellaBatchHelperBase.t.sol';
 
+/// forge-config: default.evm_version = "cancun"
 contract UmbrellaTokenHelper is UmbrellaBatchHelperTestBase {
   function test_initializeSomeStakeTokens() public {
     mockRewardsController.registerToken(address(stakeToken));

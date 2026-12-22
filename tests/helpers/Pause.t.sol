@@ -9,6 +9,7 @@ import {IUmbrellaBatchHelper} from '../../src/contracts/helpers/interfaces/IUmbr
 
 import {UmbrellaBatchHelperTestBase} from './utils/UmbrellaBatchHelperBase.t.sol';
 
+/// forge-config: default.evm_version = "cancun"
 contract PauseTests is UmbrellaBatchHelperTestBase {
   function test_setPauseByAdmin() external {
     assertEq(umbrellaBatchHelper.paused(), false);

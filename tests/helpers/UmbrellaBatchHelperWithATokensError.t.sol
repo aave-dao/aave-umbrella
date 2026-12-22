@@ -52,6 +52,7 @@ contract ATokenMock {
   function approve(address, uint256) external {}
 }
 
+/// forge-config: default.evm_version = "cancun"
 contract UmbrellaTokenHelperWithRewards is UmbrellaBatchHelperWithRewardsTestBase {
   ATokenMock aTokenMock;
 
