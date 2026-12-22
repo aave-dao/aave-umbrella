@@ -15,6 +15,7 @@ import {MockERC20} from './utils/mocks/MockERC20.sol';
 import {RewardsController, IRewardsController} from '../../src/contracts/rewards/RewardsController.sol';
 import {UmbrellaBatchHelper} from '../../src/contracts/helpers/UmbrellaBatchHelper.sol';
 
+/// forge-config: default.evm_version = "cancun"
 contract UmbrellaTokenHelperWithRewards is UmbrellaBatchHelperWithRewardsTestBase {
   function test_claimRewardsStata() public {
     IUmbrellaBatchHelper.ClaimPermit[] memory claimPermits = new IUmbrellaBatchHelper.ClaimPermit[](

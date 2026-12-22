@@ -13,7 +13,7 @@
 - **Pending Deficit**. Variable representing funds that were slashed, but pending to be covered on the pool.
 - **Deficit Offset**. Variable representing a lower threshold to not slash funds under it. E.g. (with some extra logic aside), high-level a 1'000 offset means that until the deficit accrued is below 1'000, no slashing will happen.
 - **Slash**. The action of seizing underlying tokens from a StakeToken, depending on the deficit and other constraints of the system (e.g. offset).
-- **Cover**. The action of using external aToken/GHO funds to cover the deficit on the Aave pool connected to Umbrella. Happens after slashing, but not atomically, and only by authorized parties.
+- **Cover**. The action of using external aToken funds to cover the deficit on the Aave pool connected to Umbrella. Happens after slashing, but not atomically, and only by authorized parties.
 - **Liquidation Fee**. Variable representing percent of funds, which should always be confiscated in excess of the "real" deficit amount. This commission for most configurations will be 0%, but in different situations it can be set to an arbitrary value up to 100%.
 
 <br>
@@ -22,7 +22,7 @@
 
 - **StakeToken factory and controller**. Creation and configuration of all `StakeToken`s happens via the Umbrella contract, to simplify operational flows and data gathering.
 - **Slashing**. Functionality to slash `StakeToken`s whenever the deficit conditions in the Aave pool and the Umbrella internal accounting are met. Umbrella also allows for slightly more sophisticated slashing mechanisms like its own Liquidation Fee, allowing to add a margin on top of the value required to slash, to cover any additional cost.
-- **Deficit coverage**. Functionality to cover deficit on the connected Aave pool by transferring aTokens from the caller (or non-aTokens for cases like GHO).
+- **Deficit coverage**. Functionality to cover deficit on the connected Aave pool by transferring aTokens from the caller.
 Apart from reading the `deficit` for a specific asset (reserve) on the Aave pool associated, Umbrella also keeps internal accounting for aspects like pending deficit to be covered after slash, or configurable slashing offset to consider and not slash until reaching it. Additionally, Umbrella is the contract keeping track of the `StakeToken`s covering each Aave reserve, with a 1:1 relation in this initial version: each Aave reserve has a single `StakeToken` associated.
 
 <br>
@@ -80,7 +80,6 @@ There are four roles used to manage `StakeToken`s, slash configurations, coverag
 - **Role:** `COVERAGE_MANAGER_ROLE` - only.
 - **Functionality:**
   - Requires an `allowance` to be set up for the transfer of funds.
-  - Supports covering reserves regardless of whether virtual accounting is enabled or disabled.
   - Acts exclusively over pending deficit, and not deficit offset.
 
 ### `coverDeficitOffset`
@@ -89,7 +88,6 @@ There are four roles used to manage `StakeToken`s, slash configurations, coverag
 - **Role:** `COVERAGE_MANAGER_ROLE` - only.
 - **Functionality:**
   - Requires an `allowance` to be set up for the transfer of funds.
-  - Supports covering reserves regardless of whether virtual accounting is enabled or disabled.
   - Acts exclusively over deficit offset, not affecting pending deficit.
   - To be very rarely used, mainly in scenarios where the DAO wants to cover certain deficit on the Aave pool without having slashed stakers.
 
@@ -99,7 +97,6 @@ There are four roles used to manage `StakeToken`s, slash configurations, coverag
 - **Role:** `COVERAGE_MANAGER_ROLE` - only.
 - **Functionality:**
   - Requires an `allowance` to be set up for the transfer of funds.
-  - Supports covering reserves regardless of whether virtual accounting is enabled or disabled.
   - Only used to cover deficit if reserve has not been configured within `Umbrella` and there is no information left about the past `pendingDeficit/deficitOffset`.
   - To be very rarely used, mainly in scenarios where the DAO wants to cover certain deficit on the Aave pool without the reserve setup procedure inside `Umbrella` (no current/previous deficit, no `SlashingConfig`s).
 
@@ -176,10 +173,9 @@ A realistic example of full flow slash + coverage is as follows:
 
 3. The function `coverPendingDeficit(USDC, amount)` is called, where the amount corresponds to the number of tokens we are ready to provide for deficit elimination.
     1. First, it is determined whether there is a deficit that we are attempting to cover.
-    2. It is determined whether virtual accounting is enabled (detecting if GHO or not).
-    3. Based on the status of virtual accounting, the transfer is performed using either `aToken` or the `reserve` itself.
-    4. The actual elimination of the deficit is carried out.
-    5. The pending deficit accounting is updated, discounting from it the covered amount.
+    2. The `aToken` of the reserve is transferred from the caller.
+    3. The actual elimination of the deficit is carried out.
+    4. The pending deficit accounting is updated, discounting from it the covered amount.
 
 <br>
 

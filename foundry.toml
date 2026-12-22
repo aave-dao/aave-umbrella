@@ -13,6 +13,9 @@ solc_version = '0.8.27'
 evm_version = 'shanghai'
 bytecode_hash = 'none'
 ffi = true
+# aave-v3-origin v3.8 uses transient storage, only the tests deploying a pool need cancun
+additional_compiler_profiles = [{ name = 'cancun', evm_version = 'cancun' }]
+compilation_restrictions = [{ paths = 'tests/helpers/**', min_evm_version = 'cancun' }]
 
 
 [fuzz]

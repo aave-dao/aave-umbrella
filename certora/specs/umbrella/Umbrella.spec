@@ -112,8 +112,7 @@ rule integrity_of_slashing() {
 //   the pending-deficit and amount (a parameter passed to the function).
 // - The pending-deficit is updated correctly.
 // - The function POOL's function, eliminateReserveDeficit(), is called with the correct parameters.
-// - The correct amount of money is transferred to currentContract (either from the AToken or from the reserve,
-//   depending whether virtual accounting is enabled or not). Note that this money should be transfer to
+// - The correct amount of money is transferred to currentContract (from the AToken). Note that this money should be transfer to
 //   the pool in the POOL's function eliminateReserveDeficit(). But since we don't include the real POOL's
 //   functions here, we just check that the money arrived to currentContract.
 
@@ -144,9 +143,8 @@ rule integrity_of_coverPendingDeficit() {
   assert _covered_amount == (_amount <= _pending_deficit_pre ? _amount : _pending_deficit_pre);
   assert _pending_deficit_post == _pending_deficit_pre - _covered_amount;
   assert eliminateReserveDeficit__asset == _reserve && eliminateReserveDeficit__amount == _covered_amount;
-  assert get_is_virtual_active(_reserve) ?
-    _covered_amount == _bal_of_contract_AToken_post - _bal_of_contract_AToken_pre :
-    _covered_amount == _bal_of_contract_reserve_post - _bal_of_contract_reserve_pre ;
+  assert _covered_amount == _bal_of_contract_AToken_post - _bal_of_contract_AToken_pre;
+  assert _bal_of_contract_reserve_post == _bal_of_contract_reserve_pre;
 }
 
 
@@ -160,8 +158,7 @@ rule integrity_of_coverPendingDeficit() {
 //   or the amount (a parameter passed to the function).
 // - The deficit-offset is updated correctly.
 // - The function POOL's function, eliminateReserveDeficit(), is called with the correct parameters.
-// - The correct amount of money is transferred to currentContract (either from the AToken or from the reserve,
-//   depending whether virtual accounting is enabled or not). Note that this money should be transfer to
+// - The correct amount of money is transferred to currentContract (from the AToken). Note that this money should be transfer to
 //   the pool in the POOL's function eliminateReserveDeficit(). But since we don't include the real POOL's
 //   functions here, we just check that the money arrived to currentContract.
 
@@ -200,9 +197,8 @@ rule integrity_of_coverDeficitOffset() {
   assert _covered_amount <= (_amount <= _deficit_offset_pre ? _amount : _deficit_offset_pre);
   assert _deficit_offset_post == _deficit_offset_pre - _covered_amount;
   assert eliminateReserveDeficit__asset == _reserve && eliminateReserveDeficit__amount == _covered_amount;
-  assert get_is_virtual_active(_reserve) ?
-    _covered_amount == _bal_of_contract_AToken_post - _bal_of_contract_AToken_pre :
-    _covered_amount == _bal_of_contract_reserve_post - _bal_of_contract_reserve_pre ;
+  assert _covered_amount == _bal_of_contract_AToken_post - _bal_of_contract_AToken_pre;
+  assert _bal_of_contract_reserve_post == _bal_of_contract_reserve_pre;
 }
 
 

@@ -25,6 +25,7 @@ import {MockERC20Permit} from '../../stakeToken/utils/mock/MockERC20Permit.sol';
 
 import {UmbrellaBatchHelperTestBase} from './UmbrellaBatchHelperBase.t.sol';
 
+/// forge-config: default.evm_version = "cancun"
 contract UmbrellaBatchHelperWithRewardsTestBase is UmbrellaBatchHelperTestBase {
   bytes32 private constant CLAIM_SELECTED_TYPEHASH =
     keccak256(

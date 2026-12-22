@@ -65,6 +65,8 @@ contract DeficitOffsetClinicStewardTest is DeficitOffsetClinicStewardBase {
   }
 
   function test_coverDeficitOffset() public {
+    pool.setATokenForReserve(address(underlying6Decimals), address(anotherUnderlying6Decimals));
+
     vm.startPrank(defaultAdmin);
 
     umbrella.setDeficitOffset(address(underlying6Decimals), 1000 * 1e6);
@@ -73,8 +75,8 @@ contract DeficitOffsetClinicStewardTest is DeficitOffsetClinicStewardBase {
     vm.stopPrank();
     vm.startPrank(collector);
 
-    deal(address(underlying6Decimals), collector, 1_000 * 1e6);
-    underlying6Decimals.approve(address(clinicSteward), 1_000 * 1e6);
+    deal(address(anotherUnderlying6Decimals), collector, 1_000 * 1e6);
+    anotherUnderlying6Decimals.approve(address(clinicSteward), 1_000 * 1e6);
 
     vm.stopPrank();
     vm.startPrank(financeCommittee);

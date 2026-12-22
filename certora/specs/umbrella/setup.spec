@@ -31,7 +31,6 @@ methods {
   function getDeficitOffset(address reserve) external returns (uint256) envfree;
   function getPendingDeficit(address reserve) external returns (uint256) envfree;
   function SLASHED_FUNDS_RECIPIENT() external returns (address) envfree;
-  function get_is_virtual_active(address reserve) external returns (bool) envfree;
   function getReserveSlashingConfigs(address) external returns (IUmbrellaConfiguration.SlashingConfig[]) envfree;
 
   function erc20A.totalSupply() external returns (uint256) envfree;

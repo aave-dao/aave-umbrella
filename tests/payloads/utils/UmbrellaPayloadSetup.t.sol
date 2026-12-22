@@ -33,6 +33,8 @@ contract UmbrellaPayloadSetup is Test {
 
   MockERC20_18_Decimals public underlying_1;
   MockERC20_18_Decimals public underlying_2;
+  MockERC20_18_Decimals public aToken_1;
+  MockERC20_18_Decimals public aToken_2;
 
   MockERC20_18_Decimals public reward;
 
@@ -108,6 +110,12 @@ contract UmbrellaPayloadSetup is Test {
     underlying_1 = new MockERC20_18_Decimals('M18', 'M18');
     underlying_2 = new MockERC20_18_Decimals('M18', 'M18');
     reward = new MockERC20_18_Decimals('M18', 'M18');
+
+    aToken_1 = new MockERC20_18_Decimals('A18', 'A18');
+    aToken_2 = new MockERC20_18_Decimals('A18', 'A18');
+
+    pool.setATokenForReserve(address(underlying_1), address(aToken_1));
+    pool.setATokenForReserve(address(underlying_2), address(aToken_2));
 
     IUmbrellaStkManager.StakeTokenSetup[]
       memory stakeSetups = new IUmbrellaStkManager.StakeTokenSetup[](2);

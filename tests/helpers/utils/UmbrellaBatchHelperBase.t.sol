@@ -23,6 +23,7 @@ import {MockRewardsController} from '../../stakeToken/utils/mock/MockRewardsCont
 
 import {MockERC20Permit} from '../../stakeToken/utils/mock/MockERC20Permit.sol';
 
+/// forge-config: default.evm_version = "cancun"
 contract UmbrellaBatchHelperTestBase is BaseTest {
   StakeToken public stakeToken;
   StakeToken public stakeTokenWithWeth;
