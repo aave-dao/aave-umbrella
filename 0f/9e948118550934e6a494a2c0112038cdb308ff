@@ -1,0 +1,54 @@
+src/contracts/umbrella/Umbrella.sol
+  s_3ac606756dfdf9::t_efb4dfe254c85a 6,151,162-169
+tests/helpers/utils/UmbrellaBatchHelperWithRewardsBase.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 28
+tests/payloads/utils/UmbrellaPayloadSetup.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 36-37,114-118
+  s_3ac606756dfdf9::t_08e6f77cbe7004 119
+tests/umbrella/Umbrella.t.sol
+  s_3ac606756dfdf9::t_efb4dfe254c85a 90-91,116-117,126-127,133,181,242,308,310,316,323,349-350,357,388-389,396,427-428,435,447-448,458,462,492-493,518,544-545
+tests/payloads/UmbrellaBasePayload.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 199-200,252-253,273-274,314-315,364-365,385-386,404-405,427-428,445-446
+tests/helpers/UmbrellaBatchHelperWithATokensError.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 55
+tests/helpers/Pause.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 12
+certora/specs/umbrella/Umbrella.spec
+  s_3ac606756dfdf9::t_efb4dfe254c85a 115,146-147,161,200-201
+tests/helpers/UmbrellaBatchHelper.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 14
+tests/umbrella/utils/mocks/MockPool.sol
+  s_3ac606756dfdf9::t_efb4dfe254c85a 37,52,54
+foundry.toml
+  s_3ac606756dfdf9::t_12b94e63d26141 16-18
+.gitmodules
+  s_3ac606756dfdf9::t_efb4dfe254c85a 10
+tests/stewards/DeficitOffsetClinicSteward.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 68-69,78-79
+tests/helpers/UmbrellaBatchHelperWithRewards.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 18
+src/contracts/umbrella/README.md
+  s_3ac606756dfdf9::t_efb4dfe254c85a 16,25,176-178
+tests/helpers/utils/UmbrellaBatchHelperBase.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 26
+tests/helpers/Rescuable.t.sol
+  s_3ac606756dfdf9::t_469611b8731c2a 17
+lib/aave-v3-origin
+  s_3ac606756dfdf9::t_1a7bbb53c23cfb 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f9e948118550934e6a494a2c0112038cdb308ff",
+  "prompts": {},
+  "sessions": {
+    "s_3ac606756dfdf9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd310f13-2796-4839-aa60-633b9a3ede45",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "DhairyaSethi <55102840+DhairyaSethi@users.noreply.github.com>"
+    }
+  }
+}
